@@ -372,3 +372,35 @@ def test_rate_limited_board_moves_to_back_of_queue():
     record_rate_limited(rows[0], "30-Nov-2026")
     assert rows[0].get("Fails") in (None, "", 0)
     assert [r["Board"] for r in pick_due(rows, 40, 2)] == ["b", "c"]
+
+
+def test_apify_linkedin_maps_jobs_and_survives_failures(monkeypatch):
+    from job_agent.sources import apify_src
+    monkeypatch.setattr(apify_src.time, "sleep", lambda *_: None)
+
+    class R:
+        def __init__(self, code, data):
+            self.status_code, self._d = code, data
+        def json(self):
+            return self._d
+
+    item = {"title": "Vendor Management Analyst", "companyName": "HPE", "location": "Bengaluru, India",
+            "url": "https://in.linkedin.com/jobs/view/vendor-management-analyst-at-hpe-4496351084",
+            "applyUrl": "https://careers.hpe.com/job/1", "description": "d", "workType": "Hybrid",
+            "postedTimeAgo": "1 hour ago"}
+
+    class S:
+        n = 0
+        def post(self, url, params=None, json=None, timeout=None):
+            S.n += 1
+            return R(200, [item, {"title": ""}]) if S.n == 1 else R(500, {})
+
+    errs, stats = [], {}
+    jobs = apify_src.search(S(), "tok", ["procurement analyst"], ["Hyderabad", "India"],
+                            errors=errs, stats=stats)
+    assert len(jobs) == 1                      # empty-title item dropped
+    j = jobs[0]
+    assert j.source == "linkedin" and j.company == "HPE"
+    assert j.url == "https://www.linkedin.com/jobs/view/4496351084"
+    assert j.apply_url == "https://careers.hpe.com/job/1"
+    assert len(errs) == 1 and stats["linkedin"]["failed"] == 1 and stats["linkedin"]["ok"] == 1

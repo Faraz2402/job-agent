@@ -15,6 +15,12 @@ search:
   # Glassdoor dropped: it blocks scrapers most days and slowed every run.
   # Google Jobs dropped: it returned nothing from GitHub's servers.
   sites: [indeed, linkedin, naukri]
+  # LinkedIn through Apify (GitHub's servers are blocked by LinkedIn). Needs the
+  # APIFY_TOKEN repo secret; without it LinkedIn falls back to JobSpy.
+  apify:
+    enabled: true
+    actor: valig~linkedin-jobs-scraper
+    limit: 25            # jobs per title per location
   country_indeed: India
   # Two passes per query: Hyderabad (home market, searched on its own so
   # local jobs are never crowded out) and India-wide (catches Bengaluru,

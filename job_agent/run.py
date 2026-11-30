@@ -28,6 +28,7 @@ from .scoring import prefilter
 from .sheets import (Sheets, fmt_date, inbox_row, pick_linkcheck_rows,
                      tracker_index)
 from .sources import ats as ats_src
+from .sources import apify_src
 from .sources import jobspy_src
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -181,8 +182,20 @@ def run(args) -> int:
         if queries and not args.skip_jobspy:
             lim = cfg.get("rate_limits") or {}
             site_stats: dict = {}
+            sites = list(s["sites"])
+            token = os.environ.get("APIFY_TOKEN", "").strip()
+            ap = s.get("apify") or {}
+            if ap.get("enabled") and "linkedin" in sites:
+                if token:
+                    sites.remove("linkedin")      # LinkedIn blocks GitHub's servers
+                    jobs += apify_src.search(
+                        session, token, queries, s["locations"],
+                        actor=ap.get("actor", "valig~linkedin-jobs-scraper"),
+                        limit=int(ap.get("limit", 25)), errors=errors, stats=site_stats)
+                else:
+                    errors.append("APIFY_TOKEN not set - LinkedIn fell back to JobSpy (blocked from GitHub)")
             jobs += jobspy_src.search(
-                queries, s["locations"], s["sites"], hours_old=s["hours_old"],
+                queries, s["locations"], sites, hours_old=s["hours_old"],
                 results=s["results_per_query"], country_indeed=s["country_indeed"],
                 limits=lim, include_remote=s.get("include_remote", False),
                 errors=errors, stats=site_stats)
