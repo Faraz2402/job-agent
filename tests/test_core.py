@@ -10,7 +10,7 @@ from job_agent.models import Job
 from job_agent.normalize import company_title_key, normalize_url
 from job_agent.run import select_new, todays_queries
 from job_agent.scoring import min_years, prefilter
-from job_agent.sheets import inbox_row, pick_linkcheck_rows, tracker_index, INBOX_HEADERS
+from job_agent.sheets import inbox_row, pick_linkcheck_rows, tracker_index, INBOX_HEADERS, next_free_row
 
 CFG = yaml.safe_load((Path(__file__).parent.parent / "config.yaml").read_text())
 
@@ -351,3 +351,11 @@ def test_pick_due_caps_workday_separately():
     due = registry.pick_due(rows, 40, 15)
     assert sum(r["Kind"] == "workday" for r in due) == 15
     assert sum(r["Kind"] == "lever" for r in due) == 10
+
+
+def test_next_free_row():
+    assert next_free_row([]) == 2
+    assert next_free_row(["Job Key"]) == 2
+    assert next_free_row(["Job Key", "a", "b"]) == 4
+    # blank cells inside the column do not move the anchor past the last value
+    assert next_free_row(["Job Key", "a", "", "", "b", ""]) == 6

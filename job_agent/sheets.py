@@ -29,6 +29,15 @@ LOG_HEADERS = [
 MAX_DESC = 20000
 
 
+def next_free_row(col_a: list[str]) -> int:
+    """1-based row after the last non-empty cell of column A (header = row 1)."""
+    last = 0
+    for i, v in enumerate(col_a, start=1):
+        if str(v).strip():
+            last = i
+    return max(last, 1) + 1
+
+
 def fmt_date(d: date) -> str:
     return d.strftime("%d-%b-%Y")          # 24-Nov-2026, as the tracker uses
 
@@ -121,8 +130,22 @@ class Sheets:  # pragma: no cover - thin wrapper over gspread
         return {k for k in ws.col_values(1)[1:] if k}
 
     def append_inbox(self, tab: str, rows: list[list]) -> None:
-        if rows:
-            self.ws(tab, INBOX_HEADERS).append_rows(rows, value_input_option="RAW")
+        """Write new rows at an explicit A{n} anchor.
+
+        gspread's append_rows lets Google guess where the "table" ends, and on
+        30 Nov 2026 that put 20 rows 11 columns to the right (column L, rows
+        2075+) where the scorer never saw them. Here the next free row is
+        computed from column A, and the range is written directly."""
+        if not rows:
+            return
+        ws = self.ws(tab, INBOX_HEADERS)
+        start = next_free_row(ws.col_values(1))
+        need = start + len(rows) - 1
+        if need > ws.row_count:
+            ws.add_rows(need - ws.row_count + 100)
+        width = len(INBOX_HEADERS)
+        padded = [list(r)[:width] + [""] * (width - len(r)) for r in rows]
+        ws.update(range_name=f"A{start}", values=padded, value_input_option="RAW")
 
     def write_link_checks(self, tab: str, updates: list[tuple[int, str, str, str]]):
         """updates: (row, expected_company, Y value, Z value). Re-reads
