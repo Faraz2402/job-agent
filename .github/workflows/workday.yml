@@ -32,10 +32,10 @@ jobs:
       - name: Install requirements
         shell: powershell
         # Windows Application Control on this PC blocks cryptography's
-        # compiled DLL. google-auth < 2.50 signs with pure-Python `rsa`
+        # compiled DLL. google-auth 2.40 signs with pure-Python `rsa`
         # instead, so pin it and drop cryptography.
         run: |
-          python -m pip install -r requirements.txt "google-auth<2.50" rsa
+          python -m pip install -r requirements.txt "google-auth==2.40.0" rsa
           python -m pip uninstall -y cryptography
           python -c "import gspread, google.oauth2.service_account; print('sheets libs import ok')"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
