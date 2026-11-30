@@ -63,6 +63,7 @@ rate_limits:
   linkedin_results: 20         # per LinkedIn search
   stop_site_after_blocks: 2
   workday_boards_per_run: 15   # rotates through all Workday boards over a few days
+  workday_boards_selfhosted: 90  # manual self-hosted Workday run: all boards
   workday_pause_seconds: 4
   workday_stop_after_429: 6    # Workday said "too many requests" 6x in a row -> stop Workday for today
   linkcheck_pause_seconds: 1.5

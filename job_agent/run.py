@@ -179,7 +179,7 @@ def run(args) -> int:
         s = cfg["search"]
         queries, intl_plan = todays_queries(cfg, now)
         jobs: list[Job] = []
-        if queries and not args.skip_jobspy:
+        if queries and not args.skip_jobspy and not args.only_workday:
             lim = cfg.get("rate_limits") or {}
             site_stats: dict = {}
             sites = list(s["sites"])
@@ -220,9 +220,14 @@ def run(args) -> int:
                     board_rows, [(j.apply_url, j.company), (j.url, j.company)],
                     j.source, t, blocked)
         new_boards = len(board_rows) - before
-        due = registry.pick_due(
-            board_rows, cfg["ats"].get("max_boards_per_run", 40),
-            (cfg.get("rate_limits") or {}).get("workday_boards_per_run", 15))
+        lim_cfg = cfg.get("rate_limits") or {}
+        if args.only_workday:
+            # Self-hosted runner on a home IP: search the whole Workday list, nothing else.
+            due = registry.pick_due(board_rows, 0, int(lim_cfg.get("workday_boards_selfhosted", 90)))
+        else:
+            due = registry.pick_due(
+                board_rows, cfg["ats"].get("max_boards_per_run", 40),
+                lim_cfg.get("workday_boards_per_run", 15))
         if not args.skip_ats:
             jobs += ats_src.collect_registry(session, due, cfg, errors, t)
         if sheets and not args.dry_run:
@@ -275,7 +280,8 @@ def run(args) -> int:
         se, lcs = summary.get("search", {}), summary.get("linkcheck", {})
         try:
             sheets.log_run(cfg["log_tab"], [
-                fmt_date(today), now.strftime("%H:%M"), args.mode,
+                fmt_date(today), now.strftime("%H:%M"),
+                "workday-selfhosted" if args.only_workday else args.mode,
                 "OK" if not errors else f"OK with {len(errors)} warnings",
                 se.get("found", ""), se.get("kept", ""), summary.get("added_to_inbox", ""),
                 lcs.get("checked", ""), lcs.get("open", ""), lcs.get("closed", ""),
@@ -297,6 +303,8 @@ def main(argv=None) -> int:
     p.add_argument("--dry-run", action="store_true", help="read only; write nothing")
     p.add_argument("--skip-jobspy", action="store_true")
     p.add_argument("--skip-ats", action="store_true")
+    p.add_argument("--only-workday", action="store_true",
+                   help="search only the Workday boards (for the self-hosted runner)")
     p.add_argument("--summary", default="run_summary.json")
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args(argv)
