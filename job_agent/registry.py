@@ -111,6 +111,14 @@ def target_of(row: dict):
     return row["Board"]
 
 
+def record_rate_limited(row: dict, today: str) -> None:
+    """Workday said 'too many requests'. Not the board's fault: no fail count,
+    but move it to the back of the queue so it cannot block the boards behind
+    it every day (it used to stay first forever and starve the rest)."""
+    row["Last Searched"] = today
+    row["Jobs Last Run"] = "429"
+
+
 def record_result(row: dict, today: str, jobs_found: int | None) -> None:
     """jobs_found=None means the board errored."""
     row["Last Searched"] = today

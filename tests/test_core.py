@@ -335,13 +335,13 @@ def test_workday_stops_after_rate_limits_without_penalty(monkeypatch):
     import job_agent.http as h
     monkeypatch.setattr(h.time, "sleep", lambda *_: None)
     rows = [{"Kind": "workday", "Board": f"t{i}", "Host": f"t{i}.wd1.myworkdayjobs.com",
-             "Site": "Ext", "Company": f"T{i}", "Fails": 0, "Active": "Yes"} for i in range(5)]
+             "Site": "Ext", "Company": f"T{i}", "Fails": 0, "Active": "Yes"} for i in range(10)]
     s = _Session({"https://t": _Resp(429)})
     errs = []
     ats_src.collect_registry(s, rows, CFG, errs, "24-Nov-2026")
     assert all(r["Fails"] == 0 and r["Active"] == "Yes" for r in rows)   # not punished
     posts = [c for c in s.calls if c.endswith("/jobs")]
-    assert len(posts) <= 3 * 2                                          # stopped after 3 boards
+    assert len(posts) <= 6 * 2                                          # stopped after 6 boards in a row
     assert any("stopped Workday" in e for e in errs)
 
 
@@ -359,3 +359,16 @@ def test_next_free_row():
     assert next_free_row(["Job Key", "a", "b"]) == 4
     # blank cells inside the column do not move the anchor past the last value
     assert next_free_row(["Job Key", "a", "", "", "b", ""]) == 6
+
+
+def test_rate_limited_board_moves_to_back_of_queue():
+    from job_agent.registry import pick_due, record_rate_limited
+    rows = [
+        {"Kind": "workday", "Board": "a", "Active": "Yes", "First Seen": "24-Nov-2026", "Last Searched": ""},
+        {"Kind": "workday", "Board": "b", "Active": "Yes", "First Seen": "24-Nov-2026", "Last Searched": ""},
+        {"Kind": "workday", "Board": "c", "Active": "Yes", "First Seen": "24-Nov-2026", "Last Searched": "24-Nov-2026"},
+    ]
+    assert [r["Board"] for r in pick_due(rows, 40, 2)] == ["a", "b"]
+    record_rate_limited(rows[0], "30-Nov-2026")
+    assert rows[0].get("Fails") in (None, "", 0)
+    assert [r["Board"] for r in pick_due(rows, 40, 2)] == ["b", "c"]

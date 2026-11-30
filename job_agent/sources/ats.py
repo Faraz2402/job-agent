@@ -175,7 +175,7 @@ def collect_registry(session, due_rows: list[dict], cfg: dict, errors: list,
     """Search each due board slowly; record the outcome on its registry row.
     If Workday says 'too many requests' several times, the remaining
     Workday boards are left for tomorrow (not counted as failures)."""
-    from ..registry import record_result, target_of
+    from ..registry import record_rate_limited, record_result, target_of
 
     lim = cfg.get("rate_limits") or {}
     title_terms = cfg["filters"]["title_must_match_any"]
@@ -205,8 +205,9 @@ def collect_registry(session, due_rows: list[dict], cfg: dict, errors: list,
             jobs += found
             record_result(row, today, len(found))
         except RateLimited as e:
+            record_rate_limited(row, today)
             wd_limited += 1
-            msg = f"{e} (left for tomorrow)"
+            msg = f"{e} (moved to back of queue)"
             if wd_limited >= wd_stop:
                 msg = f"workday: 'too many requests' {wd_limited}x - stopped Workday for today to avoid a block"
             log.warning("workday board rate-limited (details in Pipeline Log)")

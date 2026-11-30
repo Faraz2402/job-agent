@@ -58,7 +58,7 @@ rate_limits:
   stop_site_after_blocks: 2
   workday_boards_per_run: 15   # rotates through all Workday boards over a few days
   workday_pause_seconds: 4
-  workday_stop_after_429: 3    # Workday said "too many requests" 3x -> stop Workday for today
+  workday_stop_after_429: 6    # Workday said "too many requests" 6x in a row -> stop Workday for today
   linkcheck_pause_seconds: 1.5
 
 ats:
