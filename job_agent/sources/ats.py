@@ -2,6 +2,7 @@
 Postings returned here are live on the employer's own board."""
 from __future__ import annotations
 
+import re
 import logging
 import time
 from urllib.parse import quote
@@ -109,8 +110,21 @@ def smartrecruiters(session, company, title_terms) -> list[Job]:
     return out
 
 
+def workday_age_days(posted_on: str):
+    """Workday gives age as text: 'Posted Today', 'Posted Yesterday',
+    'Posted 5 Days Ago', 'Posted 30+ Days Ago'. Returns days (30+ -> 30),
+    or None if the text is missing or not understood."""
+    t = (posted_on or "").lower()
+    if "today" in t:
+        return 0
+    if "yesterday" in t:
+        return 1
+    m = re.search(r"(\d+)\s*(\+)?\s*days?", t)
+    return int(m.group(1)) if m else None
+
+
 def workday(session, board: WorkdayBoard, search_terms, title_terms,
-            pause=4.0) -> list[Job]:
+            pause=4.0, max_age_days=None) -> list[Job]:
     seen, out = set(), []
     for term in search_terms:
         r = post_json(session, f"{board.api_base}/jobs",
@@ -123,6 +137,12 @@ def workday(session, board: WorkdayBoard, search_terms, title_terms,
             path = p.get("externalPath", "")
             if not path or path in seen or not _title_ok(p.get("title"), title_terms):
                 continue
+            if max_age_days is not None:
+                age = workday_age_days(p.get("postedOn", ""))
+                # Skip old postings BEFORE fetching details (saves requests).
+                # Unknown age is kept: better a stray old job than a missed new one.
+                if age is not None and age > max_age_days:
+                    continue
             seen.add(path)
             desc, company = "", board.tenant
             d = get(session, f"{board.api_base}{path}")
@@ -182,6 +202,8 @@ def collect_registry(session, due_rows: list[dict], cfg: dict, errors: list,
     wd_terms = cfg["ats"].get("workday_search_terms", ["procurement"])
     wd_pause = float(lim.get("workday_pause_seconds", 4))
     wd_stop = int(lim.get("workday_stop_after_429", 3))
+    wd_max_age = cfg["ats"].get("workday_max_age_days")
+    wd_max_age = int(wd_max_age) if wd_max_age else None
     wd_limited = 0
     jobs: list[Job] = []
     for row in due_rows:
@@ -191,7 +213,8 @@ def collect_registry(session, due_rows: list[dict], cfg: dict, errors: list,
         try:
             target = target_of(row)
             if kind == "workday":
-                found = workday(session, target, wd_terms, title_terms, pause=wd_pause)
+                found = workday(session, target, wd_terms, title_terms, pause=wd_pause,
+                                max_age_days=wd_max_age)
                 wd_limited = 0
             elif kind in FETCHERS:
                 found = FETCHERS[kind](session, target, title_terms)

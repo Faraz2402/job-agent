@@ -80,6 +80,7 @@ ats:
   workable: [proarch]
   workday: []           # full careers URL, e.g. https://3m.wd1.myworkdayjobs.com/en-US/Search
   workday_search_terms: [procurement, business analyst, data analyst]
+  workday_max_age_days: 15   # drop Workday postings older than this ('Posted 30+ Days Ago' is always dropped)
   max_boards_per_run: 40   # non-Workday boards per run, oldest-searched first
 
 filters:

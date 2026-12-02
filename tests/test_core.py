@@ -404,3 +404,14 @@ def test_apify_linkedin_maps_jobs_and_survives_failures(monkeypatch):
     assert j.url == "https://www.linkedin.com/jobs/view/4496351084"
     assert j.apply_url == "https://careers.hpe.com/job/1"
     assert len(errs) == 1 and stats["linkedin"]["failed"] == 1 and stats["linkedin"]["ok"] == 1
+
+
+def test_workday_age_days():
+    from job_agent.sources.ats import workday_age_days
+    assert workday_age_days("Posted Today") == 0
+    assert workday_age_days("Posted Yesterday") == 1
+    assert workday_age_days("Posted 15 Days Ago") == 15
+    assert workday_age_days("Posted 16 Days Ago") == 16
+    assert workday_age_days("Posted 30+ Days Ago") == 30
+    assert workday_age_days("") is None
+    assert workday_age_days("something else") is None
