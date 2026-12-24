@@ -10,6 +10,7 @@ import math
 import time
 
 from ..models import Job
+from . import indeed_city
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +72,7 @@ def search(queries, locations, sites, *, hours_old, results, country_indeed,
             if errors is not None:
                 errors.append(msg)
             return []
+        indeed_city.apply()
 
     plan = [(q, loc, False) for q in queries for loc in locations]
     if include_remote:

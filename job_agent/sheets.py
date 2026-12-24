@@ -92,10 +92,19 @@ def pick_linkcheck_rows(values, today: date, recheck_days: int,
     return [(i, comp, url) for _, i, comp, url in picked[:max_rows]]
 
 
+def sheet_location(job: Job) -> str:
+    """Indeed listings show the city only ("Pune, MH, India" -> "Pune"). Trimmed
+    here, not at source, so the location filter still sees the full text."""
+    parts = job.location.split(", ")
+    if job.source == "indeed" and len(parts) == 3 and parts[2] == "India":
+        return parts[0]
+    return job.location
+
+
 def inbox_row(job: Job, today: date) -> list:
     return [
         job.key, fmt_date(today), job.source, job.company, job.title,
-        job.location, "Yes" if job.remote else "", job.posted, job.url,
+        sheet_location(job), "Yes" if job.remote else "", job.posted, job.url,
         job.apply_url, job.prefilter_score, ", ".join(job.matched),
         job.live, (job.description or "")[:MAX_DESC], "New", "", "", "",
     ]
