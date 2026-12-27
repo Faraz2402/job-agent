@@ -2,6 +2,7 @@
 
 spreadsheet_id: 1uPvcgjgTKvmiKs6I-MeLvjCf7fENFEQ-bljOnNKaW9c
 tracker_tab: Tracker
+removed_tab: Removed         # jobs Faraz rejected; never re-add them
 inbox_tab: Job Inbox
 log_tab: Pipeline Log
 boards_tab: Boards
@@ -27,27 +28,24 @@ search:
   # Pune, Mumbai, Gurugram and remote; other cities are filtered out below).
   locations: [Hyderabad, India]
   include_remote: false      # the India-wide pass already returns remote roles
-  # Every title runs every day.
+  # Procurement titles only (Faraz, 27-Dec-2026). Every title runs every day.
   queries_daily:
-    # procurement
     - procurement analyst
     - senior procurement analyst
+    - procurement data analyst
     - procurement business analyst
     - spend analytics
+    - sourcing analyst
+    - category analyst
     - procure to pay analyst
+    - source to pay business analyst
     - vendor management analyst
-    # business analyst
-    - senior business analyst
-    - lead business analyst
-    - business systems analyst
-    # data / BI
-    - senior data analyst
-    - senior BI analyst power bi
-    - senior reporting analyst
+    - senior business analyst procurement
+    - supply chain business analyst
   # Extra international search on one weekday (visa-sponsoring markets).
   international:
     weekday: 6
-    queries: [procurement analyst, senior business analyst]
+    queries: [procurement analyst, spend analytics]
     sites: [indeed, linkedin, bayt]    # Bayt = main Gulf job board
     markets:
       - {location: Dubai, country_indeed: United Arab Emirates}
@@ -79,12 +77,13 @@ ats:
   smartrecruiters: []
   workable: [proarch]
   workday: []           # full careers URL, e.g. https://3m.wd1.myworkdayjobs.com/en-US/Search
-  workday_search_terms: [procurement, business analyst, data analyst]
+  workday_search_terms: [procurement, sourcing, spend]
   workday_max_age_days: 15   # drop Workday postings older than this ('Posted 30+ Days Ago' is always dropped)
   max_boards_per_run: 40   # non-Workday boards per run, oldest-searched first
 
 filters:
   # A title must contain at least one of these (case-insensitive).
+  # Generic business / data / BI analyst titles were removed on 27-Dec-2026.
   title_must_match_any:
     - procurement
     - sourcing
@@ -93,23 +92,14 @@ filters:
     - procure
     - p2p
     - s2p
+    - source to pay
+    - source-to-pay
     - vendor
     - supplier
     - contract
-    - buyer
-    - software asset
     - category
-    # business / data / BI analyst roles
-    - business analyst
-    - data analyst
-    - bi analyst
-    - business intelligence
-    - power bi
-    - reporting analyst
-    - mis analyst
-    - systems analyst
-    - analytics
-    - insights analyst
+    - supply chain
+    - software asset
   title_exclude:
     - intern
     - trainee

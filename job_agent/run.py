@@ -172,6 +172,10 @@ def run(args) -> int:
         return 2
 
     tracker_urls, tracker_cts, raw_urls = tracker_index(tracker_values)
+    if sheets:
+        r_urls, r_cts, _ = tracker_index(sheets.tracker_values(cfg["removed_tab"]))
+        tracker_urls |= r_urls
+        tracker_cts |= r_cts
     session = make_session()
 
     # ---------------- search ----------------

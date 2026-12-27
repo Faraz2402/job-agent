@@ -206,7 +206,7 @@ def test_queries_rotate():
     q_mon, intl = todays_queries(CFG, datetime(2026, 11, 23))   # Monday
     q_thu, _ = todays_queries(CFG, datetime(2026, 11, 26))      # Thursday
     assert q_mon == q_thu and len(q_mon) == 12                   # every title, every day
-    assert "senior business analyst" in q_mon and "senior data analyst" in q_mon and intl == []
+    assert "procurement analyst" in q_mon and "senior data analyst" not in q_mon and intl == []
     _, intl_sun = todays_queries(CFG, datetime(2026, 11, 29))   # Sunday
     assert any(loc == "Singapore" for _, loc, _ in intl_sun)
 
@@ -276,20 +276,12 @@ def test_collect_registry_records_results():
     assert rows[0]["Jobs Last Run"] == 1 and rows[1]["Fails"] == 1 and len(errs) == 1
 
 
-def test_ba_and_data_analyst_roles_kept_and_scored():
-    ba = _job(company="Amgen", title="Senior Business Analyst",
-              description="Requirements gathering, user stories, UAT, Power BI dashboards, stakeholder management, Salesforce. 6+ years.")
-    da = _job(company="Novartis", title="Senior Data Analyst - Power BI",
-              description="Power BI, DAX, data model, executive reporting, SQL. 5-8 years.")
-    heavy = _job(company="X", title="Data Analyst",
-                 description="Python, PySpark, Databricks, machine learning, SQL. 4 years.")
-    for j in (ba, da):
-        assert reject_reason(j, CFG) is None
-        assert prefilter(j)[0] >= 70
-    assert prefilter(heavy)[0] < prefilter(da)[0] - 25
-    assert "excluded" in reject_reason(_job(title="Junior Data Analyst"), CFG)
-    assert reject_reason(_job(title="Business Analyst - Salesforce"), CFG) is None   # 'sales' no longer blocks Salesforce
-    assert reject_reason(_job(title="Data Engineer"), CFG) is not None
+def test_generic_ba_and_data_titles_rejected():
+    for title in ("Senior Business Analyst", "Senior Data Analyst - Power BI", "Business Analyst - Salesforce"):
+        assert reject_reason(_job(title=title), CFG) == "title not a target role"
+    for title in ("Procurement Data Analyst", "Senior Business Analyst - Supply Chain", "Source to Pay Analyst"):
+        assert reject_reason(_job(title=title), CFG) is None
+    assert "excluded" in reject_reason(_job(title="Junior Procurement Analyst"), CFG)
 
 
 def test_senior_associate_not_penalised():
