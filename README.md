@@ -8,7 +8,7 @@ morning (about 05:45 IST) and works together with the Claude scheduled tasks.
 | Time (IST) | Who | What |
 |---|---|---|
 | ~05:45 | **This code** (GitHub Actions) | Searches LinkedIn, Indeed, Naukri, Google Jobs (+ Bayt on Sundays) and every company job board already in your tracker (Workday, Greenhouse, Lever, Ashby, SmartRecruiters). Removes duplicates, filters out agencies/off-target titles, keyword-scores, checks the link is open, writes new candidates to the **Job Inbox** tab. Re-checks old tracker links and writes **Y (Active/Expired)** and **Z (date)**. Logs the run in **Pipeline Log**. |
-| 07:40 | Claude | Reads the Job Inbox, scores each job against your resume, adds 55+ jobs to the Tracker (green "Yes" column), builds a tailored resume + cover letter PDF. |
+| 07:30 | Claude | Reads the Job Inbox and each full job description. Adds a job to the Tracker (green "Yes" column) only if it scores 60+ **and** at least 60% of its required skills are matched (max 10 per run), then builds a tailored resume + cover letter (.docx). This rule lives in the private scheduled task, not in this code. |
 | 08:45 | Claude | Gmail status sync, hiring-manager outreach **drafts** (never sent). |
 | every 6 h | Claude | Gmail status sync. |
 | 07:10 / 19:10 | Claude | Interview prep packs for rows at Recruiter Screen / Interview. |
