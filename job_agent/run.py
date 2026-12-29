@@ -203,6 +203,14 @@ def run(args) -> int:
                 results=s["results_per_query"], country_indeed=s["country_indeed"],
                 limits=lim, include_remote=s.get("include_remote", False),
                 errors=errors, stats=site_stats)
+            for m in s.get("daily_markets") or []:
+                m_stats: dict = {}
+                jobs += jobspy_src.search(
+                    m["queries"], m["locations"], m.get("sites", ["indeed", "linkedin"]),
+                    hours_old=s["hours_old"], results=s["results_per_query"],
+                    country_indeed=m["country_indeed"], limits=lim, errors=errors,
+                    stats=m_stats)
+                site_stats[m["country_indeed"]] = m_stats
             for q, loc, country in intl_plan:
                 jobs += jobspy_src.search(
                     [q], [loc], (s.get("international") or {}).get("sites", ["indeed", "linkedin"]),
@@ -228,6 +236,8 @@ def run(args) -> int:
         if args.only_workday:
             # Self-hosted runner on a home IP: search the whole Workday list, nothing else.
             due = registry.pick_due(board_rows, 0, int(lim_cfg.get("workday_boards_selfhosted", 90)))
+            extra = cfg["ats"].get("workday_extra_terms_selfhosted") or []
+            cfg["ats"]["workday_search_terms"] = [*cfg["ats"].get("workday_search_terms", []), *extra]
         else:
             due = registry.pick_due(
                 board_rows, cfg["ats"].get("max_boards_per_run", 40),

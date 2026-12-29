@@ -85,6 +85,30 @@ def test_filters():
     assert "closed" in reject_reason(_job(live="closed"), CFG)
 
 
+def test_uae_postings_need_an_open_work_permit():
+    uae = dict(location="Dubai, Dubai, United Arab Emirates")
+    ok = "Procurement analyst. Company-sponsored employment visa and work permit."
+    assert reject_reason(_job(**uae, description=ok), CFG) is None
+    assert reject_reason(_job(**uae, description="Arabic is an advantage. Visa provided."), CFG) is None
+    assert reject_reason(_job(location="Abu Dhabi, United Arab Emirates"), CFG) is None
+    for title, desc in [
+        ("Procurement Analyst (UAE Nationals only)", ""),
+        ("Procurement Analyst - UAE National", "This role is open to UAE Nationals."),
+        ("Procurement Analyst", "Candidates must hold a valid UAE self-sponsored visa."),
+        ("Procurement Analyst", "Visa sponsorship will not be provided by the company."),
+        ("Procurement Analyst", "We do not provide visa for this position."),
+        ("Procurement Analyst", "Must be on husband visa."),
+    ]:
+        why = reject_reason(_job(**uae, title=title, description=desc), CFG)
+        assert why and "visa-needing" in why, (title, desc)
+    ok = "Open to UAE nationals and expats."
+    assert reject_reason(_job(**uae, description=ok), CFG) is None
+    assert "visa-needing" in reject_reason(_job(**uae, title="Procurement Analyst - UAE National"), CFG)
+    # The check never touches India postings.
+    assert reject_reason(_job(description="Visa sponsorship will not be provided."), CFG) is None
+    assert "location" in reject_reason(_job(location="Sharjah, United Arab Emirates"), CFG)
+
+
 # ---------- scoring ----------
 def test_prefilter_rewards_fit_and_penalises_mismatch():
     good = _job(title="Senior Procurement Analyst",
@@ -209,6 +233,8 @@ def test_queries_rotate():
     assert "procurement analyst" in q_mon and "senior data analyst" not in q_mon and intl == []
     _, intl_sun = todays_queries(CFG, datetime(2026, 11, 29))   # Sunday
     assert any(loc == "Singapore" for _, loc, _ in intl_sun)
+    uae = CFG["search"]["daily_markets"][0]                      # UAE: every day
+    assert uae["locations"] == ["Dubai", "Abu Dhabi"] and "procurement specialist" in uae["queries"]
 
 
 # ---------- board registry ----------

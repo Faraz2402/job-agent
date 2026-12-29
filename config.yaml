@@ -42,14 +42,27 @@ search:
     - vendor management analyst
     - senior business analyst procurement
     - supply chain business analyst
-  # Extra international search on one weekday (visa-sponsoring markets).
+  # UAE, every day (Faraz, 29-Dec-2026). Until then the UAE was searched on
+  # Sundays only, looking back 30 hours, so jobs posted Monday to Friday were
+  # never seen. Gulf employers title these jobs "specialist" / "officer" far
+  # more than "analyst", so the titles differ from the India list.
+  daily_markets:
+    - country_indeed: United Arab Emirates
+      locations: [Dubai, Abu Dhabi]
+      sites: [indeed, linkedin]
+      queries:
+        - procurement analyst
+        - procurement specialist
+        - sourcing specialist
+        - vendor management
+        - contracts specialist
+        - supply chain analyst
+  # Extra international search on one weekday.
   international:
     weekday: 6
     queries: [procurement analyst, spend analytics]
-    sites: [indeed, linkedin, bayt]    # Bayt = main Gulf job board
+    sites: [indeed, linkedin]
     markets:
-      - {location: Dubai, country_indeed: United Arab Emirates}
-      - {location: Abu Dhabi, country_indeed: United Arab Emirates}
       - {location: Singapore, country_indeed: Singapore}
 
 # Speed limits so no site blocks the run. If a site still blocks twice in a
@@ -76,8 +89,18 @@ ats:
   ashby: []
   smartrecruiters: []
   workable: [proarch]
-  workday: []           # full careers URL, e.g. https://3m.wd1.myworkdayjobs.com/en-US/Search
+  # Full careers URL. These employers had UAE procurement / contracts postings in Dec 2026.
+  workday:
+    - https://kbr.wd5.myworkdayjobs.com/en-US/KBR_Careers
+    - https://jd.wd103.myworkdayjobs.com/en-US/Careers_at_JD
+    - https://georgfischer.wd103.myworkdayjobs.com/en-US/GeorgFischer_Careers
+    - https://abbott.wd5.myworkdayjobs.com/en-US/abbottcareers
+    - https://parsons.wd5.myworkdayjobs.com/en-US/Search
+    - https://kearney.wd504.myworkdayjobs.com/en-US/External
   workday_search_terms: [procurement, sourcing, spend]
+  # Self-hosted run only: Workday returns 20 results per search worldwide, so
+  # UAE jobs at big employers get crowded out. These find them directly.
+  workday_extra_terms_selfhosted: [procurement Dubai, procurement Abu Dhabi]
   workday_max_age_days: 15   # drop Workday postings older than this ('Posted 30+ Days Ago' is always dropped)
   max_boards_per_run: 40   # non-Workday boards per run, oldest-searched first
 
@@ -147,6 +170,23 @@ filters:
     - abu dhabi
     - singapore
     - united arab emirates
+  # UAE postings outside Dubai / Abu Dhabi are dropped.
+  location_exclude_any: [sharjah, ajman, ras al khaimah, ras al-khaimah, fujairah, umm al quwain]
+  # Work-permit check (UAE and Singapore postings only). A job is dropped when
+  # its title or description says it is closed to someone who needs a visa.
+  visa_check_locations: [dubai, abu dhabi, united arab emirates, singapore]
+  visa_blockers:
+    - 'uae nationals? only'
+    - 'only (for )?uae nationals?'
+    - 'emiratis? only'
+    - 'open to uae nationals(?! ?(and|&|or|as well|/))'
+    - '^[^.]{0,120}\b(uae|emirati) nationals?\b'     # named in the job title
+    - '(visa )?sponsorship (will|is|can|does) ?not (be )?(provided|available|offered)'
+    - '(do|does|will|can)(es)? ?not (provide|offer|sponsor)[^.]{0,30}(visa|sponsorship)'
+    - 'no visa sponsorship'
+    - 'self[- ]sponsored visa'
+    - '(must|should) (hold|have|be on) (a |an )?(valid )?(own|husband|spouse|father|family|dependent|freelance)[^.]{0,20}visa'
+    - 'singapore(ans| citizens?)[^.]{0,30}(only|permanent residents?)'
   # Agencies are NOT blocked. Their postings are kept and tagged
   # "agency" so Claude can note it.
   agency_hints:

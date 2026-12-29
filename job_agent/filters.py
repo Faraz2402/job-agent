@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from .models import Job
 
 
@@ -23,6 +25,20 @@ def agency_tag(job: Job, cfg: dict) -> str | None:
     return None
 
 
+def visa_block(job: Job, cfg: dict) -> str | None:
+    """The phrase that closes a foreign posting to someone who needs a work
+    visa ("UAE Nationals only", "no visa sponsorship"), or None."""
+    f = cfg["filters"]
+    if not _has_any(job.location, f.get("visa_check_locations") or []):
+        return None
+    text = re.sub(r"\s+", " ", f"{job.title} . {job.description or ''}")
+    for pat in f.get("visa_blockers") or []:
+        m = re.search(pat, text, re.I)
+        if m:
+            return m.group(0)
+    return None
+
+
 def reject_reason(job: Job, cfg: dict) -> str | None:
     """Return why a job should be dropped, or None to keep it."""
     f = cfg["filters"]
@@ -41,6 +57,12 @@ def reject_reason(job: Job, cfg: dict) -> str | None:
     if job.location and loc_terms and not job.remote:
         if not _has_any(job.location, loc_terms):
             return f"location out of scope ({job.location})"
+    outside = _has_any(job.location, f.get("location_exclude_any") or [])
+    if outside:
+        return f"location out of scope ({job.location})"
+    visa = visa_block(job, cfg)
+    if visa:
+        return f"closed to visa-needing applicants ({visa})"
     if job.live == "closed":
         return "posting closed"
     return None
