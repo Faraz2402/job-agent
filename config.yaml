@@ -27,7 +27,7 @@ search:
   # local jobs are never crowded out) and India-wide (catches Bengaluru,
   # Pune, Mumbai, Gurugram and remote; other cities are filtered out below).
   locations: [Hyderabad, India]
-  include_remote: false      # the India-wide pass already returns remote roles
+  include_remote: true       # extra India remote-only pass (turned on 30-Dec-2026)
   # Procurement titles only (Faraz, 27-Dec-2026). Every title runs every day.
   queries_daily:
     - procurement analyst
